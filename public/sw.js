@@ -1,5 +1,5 @@
-/* Lek Supi — Service Worker (app shell cache + network fallback) */
-const CACHE_NAME = 'leksupi-v2';
+/* Lek Supi — Service Worker (network-first untuk halaman, cache-first untuk aset) */
+const CACHE_NAME = 'leksupi-v3';
 const APP_SHELL = [
   '/',
   '/manifest.webmanifest',
@@ -31,6 +31,25 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  // Halaman (navigasi): utamakan jaringan supaya update langsung tampil,
+  // fallback ke cache kalau offline.
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return response;
+        })
+        .catch(() =>
+          caches.match(event.request).then((cached) => cached || caches.match('/'))
+        )
+    );
+    return;
+  }
+  // Aset lain: cache dulu, jaringan kalau belum ada.
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;

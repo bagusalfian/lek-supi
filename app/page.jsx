@@ -60,7 +60,7 @@ const VOUCHER = [
 const LS_LOKASI = 'leksupi_lokasi';
 const DEFAULT_LOKASI = {
   alamat: 'Brunosari, Bruno, Purworejo, Jawa Tengah',
-  maps: 'https://www.google.com/maps/dir/?api=1&destination=-7.571655,109.932855',
+  maps: 'https://www.google.com/maps/dir/?api=1&destination=-7.571667,109.932861',
 };
 
 const FAQ = [
