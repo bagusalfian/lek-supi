@@ -300,6 +300,9 @@ export default function Home() {
 
   // Modal lain
   const [modal, setModal] = useState(null); // voucher | promo | bantuan | topup
+
+  // Menu Informasi (tombol titik tiga di header)
+  const [infoBuka, setInfoBuka] = useState(false);
   const [promoAktif, setPromoAktif] = useState(0);
   const [topupNominal, setTopupNominal] = useState(100000);
   const [topupCustom, setTopupCustom] = useState('');
@@ -380,6 +383,16 @@ export default function Home() {
     window.addEventListener('beforeinstallprompt', handler);
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
+
+  /* ----- Tutup menu Informasi dengan tombol Escape ----- */
+  useEffect(() => {
+    if (!infoBuka) return;
+    const tutup = (e) => {
+      if (e.key === 'Escape') setInfoBuka(false);
+    };
+    window.addEventListener('keydown', tutup);
+    return () => window.removeEventListener('keydown', tutup);
+  }, [infoBuka]);
 
   function showToast(pesan) {
     setToast({ id: Date.now(), pesan });
@@ -571,22 +584,63 @@ export default function Home() {
   return (
     <div className="app">
       {tab === 'beranda' && (
-        <>
+        <div className="tab-fade">
           {/* ===== Header hijau ===== */}
           <header className="header">
+            <div className="header-blobs" aria-hidden="true">
+              <span className="blob blob-1" />
+              <span className="blob blob-2" />
+            </div>
             <div className="header-top">
               <img src="/icon-192.png" alt="Logo Lek Supi" className="header-logo" />
               <div className="header-brand">
                 Lek Supi
                 <small>Jualan Pertalite &amp; Pertamax</small>
               </div>
-              <button
-                className="header-bell"
-                aria-label="Notifikasi"
-                onClick={() => showToast('Belum ada notifikasi baru.')}
-              >
-                <IconBell size={20} color="#fff" />
-              </button>
+              <div className="header-actions">
+                <button
+                  className="header-bell"
+                  aria-label="Notifikasi"
+                  onClick={() => showToast('Belum ada notifikasi baru.')}
+                >
+                  <IconBell size={20} color="#fff" />
+                </button>
+                <button
+                  className="header-dots"
+                  aria-label="Informasi"
+                  aria-expanded={infoBuka}
+                  onClick={() => setInfoBuka((v) => !v)}
+                >
+                  ⋮
+                </button>
+                {infoBuka && (
+                  <>
+                    <div className="info-overlay" onClick={() => setInfoBuka(false)} />
+                    <div className="info-menu" role="dialog" aria-label="Informasi">
+                      <h3>
+                        Informasi
+                        <button
+                          className="info-close"
+                          aria-label="Tutup informasi"
+                          onClick={() => setInfoBuka(false)}
+                        >
+                          ✕
+                        </button>
+                      </h3>
+                      <div className="info-app">Lek Supi</div>
+                      <p>
+                        Aplikasi jualan Pertalite &amp; Pertamax — pesan BBM, top up
+                        saldo, dan lacak riwayat pesanan.
+                      </p>
+                      <div className="info-meta">
+                        Versi 1.0
+                        <br />
+                        Dibuat oleh Nggu You (Bagus Alfiansyah)
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
             <p className="header-greet">{sapaan()}, Bos!</p>
             <h1 className="header-name">Mau isi BBM apa hari ini?</h1>
@@ -677,7 +731,7 @@ export default function Home() {
           </div>
 
           {/* ===== Menu cepat ===== */}
-          <h2 className="section-title">Menu Cepat</h2>
+          <h2 className="section-title" style={{ animationDelay: '0.3s' }}>Menu Cepat</h2>
           <div className="quick-grid">
             {menuCepat.map((m, i) => (
               <button
@@ -693,7 +747,7 @@ export default function Home() {
           </div>
 
           {/* ===== Produk ===== */}
-          <h2 className="section-title">Beli BBM</h2>
+          <h2 className="section-title" style={{ animationDelay: '0.42s' }}>Beli BBM</h2>
           {produkTampil.length === 0 ? (
             <div className="empty-search">
               Produk &quot;{search}&quot; tidak ditemukan.
@@ -749,11 +803,11 @@ export default function Home() {
           <p className="price-note">
             Harga dapat berubah sewaktu-waktu.
           </p>
-        </>
+        </div>
       )}
 
       {tab === 'riwayat' && (
-        <>
+        <div className="tab-fade">
           <div className="page-head">
             <h1>Riwayat Pesanan</h1>
             <p>Semua pesanan BBM kamu tersimpan di sini.</p>
@@ -803,11 +857,11 @@ export default function Home() {
               })}
             </div>
           )}
-        </>
+        </div>
       )}
 
       {tab === 'akun' && (
-        <>
+        <div className="tab-fade">
           <div className="page-head">
             <h1>Akun Saya</h1>
             <p>Kelola saldo, harga, dan stok toko kamu.</p>
@@ -964,7 +1018,7 @@ export default function Home() {
               Reset Semua Data
             </button>
           </div>
-        </>
+        </div>
       )}
 
       {/* ===== Bottom navigation ===== */}
