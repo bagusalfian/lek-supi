@@ -57,11 +57,11 @@ const VOUCHER = [
   { kode: 'PERTAMAX5', desc: 'Cashback 5% khusus Pertamax' },
 ];
 
-const SPBU_LIST = [
-  { nama: 'Lek Supi — Cabang Pusat', alamat: 'Jl. Merdeka No. 12, Purworejo', jarak: '0,8 km' },
-  { nama: 'Lek Supi — Cabang Kutoarjo', alamat: 'Jl. Raya Kutoarjo Km 3, Purworejo', jarak: '4,2 km' },
-  { nama: 'Lek Supi — Cabang Bayan', alamat: 'Jl. Bayan No. 45, Purworejo', jarak: '7,5 km' },
-];
+const LS_LOKASI = 'leksupi_lokasi';
+const DEFAULT_LOKASI = {
+  alamat: 'Brunosari, Bruno, Purworejo, Jawa Tengah',
+  maps: 'https://www.google.com/maps/dir/?api=1&destination=-7.571655,109.932855',
+};
 
 const FAQ = [
   {
@@ -299,7 +299,7 @@ export default function Home() {
   const [sukses, setSukses] = useState(null);
 
   // Modal lain
-  const [modal, setModal] = useState(null); // voucher | promo | spbu | bantuan | topup
+  const [modal, setModal] = useState(null); // voucher | promo | bantuan | topup
   const [promoAktif, setPromoAktif] = useState(0);
   const [topupNominal, setTopupNominal] = useState(100000);
   const [topupCustom, setTopupCustom] = useState('');
@@ -308,6 +308,8 @@ export default function Home() {
   const [formHarga, setFormHarga] = useState(DEFAULT_HARGA);
   const [waPenjual, setWaPenjual] = useState(DEFAULT_WA);
   const [formWa, setFormWa] = useState(DEFAULT_WA);
+  const [lokasi, setLokasi] = useState(DEFAULT_LOKASI);
+  const [formLokasi, setFormLokasi] = useState(DEFAULT_LOKASI);
   const [stokProduk, setStokProduk] = useState('pertalite');
   const [stokTambah, setStokTambah] = useState(100);
 
@@ -331,6 +333,12 @@ export default function Home() {
         setWaPenjual(w);
         setFormWa(w);
       }
+      const lk = window.localStorage.getItem(LS_LOKASI);
+      if (lk) {
+        const parsed = JSON.parse(lk);
+        setLokasi({ ...DEFAULT_LOKASI, ...parsed });
+        setFormLokasi({ ...DEFAULT_LOKASI, ...parsed });
+      }
     } catch (e) {
       console.log('Gagal memuat data:', e);
     }
@@ -353,6 +361,9 @@ export default function Home() {
   useEffect(() => {
     if (loaded) window.localStorage.setItem(LS_WA, waPenjual);
   }, [waPenjual, loaded]);
+  useEffect(() => {
+    if (loaded) window.localStorage.setItem(LS_LOKASI, JSON.stringify(lokasi));
+  }, [lokasi, loaded]);
 
   /* ----- Carousel otomatis ----- */
   useEffect(() => {
@@ -487,6 +498,18 @@ export default function Home() {
     showToast('Nomor WhatsApp berhasil disimpan.');
   }
 
+  function simpanLokasi() {
+    const alamat = String(formLokasi.alamat || '').trim();
+    const maps = String(formLokasi.maps || '').trim();
+    if (!alamat || !maps) {
+      showToast('Alamat dan link Google Maps harus diisi.');
+      return;
+    }
+    setLokasi({ alamat, maps });
+    setFormLokasi({ alamat, maps });
+    showToast('Lokasi rumah BBM berhasil disimpan.');
+  }
+
   function tambahStok() {
     const jml = Number(stokTambah);
     if (!jml || jml < 1) {
@@ -498,7 +521,7 @@ export default function Home() {
   }
 
   function resetData() {
-    if (!window.confirm('Reset semua data? Saldo, harga, stok, nomor WA, dan riwayat akan kembali ke awal.')) {
+    if (!window.confirm('Reset semua data? Saldo, harga, stok, nomor WA, lokasi, dan riwayat akan kembali ke awal.')) {
       return;
     }
     window.localStorage.removeItem(LS_SALDO);
@@ -506,6 +529,7 @@ export default function Home() {
     window.localStorage.removeItem(LS_STOK);
     window.localStorage.removeItem(LS_PESANAN);
     window.localStorage.removeItem(LS_WA);
+    window.localStorage.removeItem(LS_LOKASI);
     setSaldo(DEFAULT_SALDO);
     setHarga(DEFAULT_HARGA);
     setStok(DEFAULT_STOK);
@@ -513,6 +537,8 @@ export default function Home() {
     setFormHarga(DEFAULT_HARGA);
     setWaPenjual(DEFAULT_WA);
     setFormWa(DEFAULT_WA);
+    setLokasi(DEFAULT_LOKASI);
+    setFormLokasi(DEFAULT_LOKASI);
     showToast('Semua data berhasil direset.');
   }
 
@@ -538,7 +564,7 @@ export default function Home() {
     { label: 'Beli Pertamax', ikon: <IconPump size={24} />, cls: 'qi-blue', aksi: () => bukaSheet('pertamax') },
     { label: 'Voucher', ikon: <IconGift size={24} />, cls: 'qi-orange', aksi: () => setModal('voucher') },
     { label: 'Promo', ikon: <IconTag size={24} />, cls: 'qi-red', aksi: () => setModal('promo') },
-    { label: 'Lokasi SPBU', ikon: <IconPin size={24} />, cls: 'qi-teal', aksi: () => setModal('spbu') },
+    { label: 'Lokasi Rumah BBM', ikon: <IconPin size={24} />, cls: 'qi-teal', aksi: () => window.open(lokasi.maps, '_blank') },
     { label: 'Bantuan', ikon: <IconHelp size={24} />, cls: 'qi-purple', aksi: () => setModal('bantuan') },
   ];
 
@@ -852,6 +878,31 @@ export default function Home() {
             </div>
             <button className="btn-primary" onClick={simpanWa}>
               Simpan Nomor WA
+            </button>
+          </div>
+
+          <div className="account-card">
+            <h3>Lokasi Rumah BBM</h3>
+            <p className="hint">Pelanggan yang menekan menu Lokasi Rumah BBM akan diarahkan ke Google Maps.</p>
+            <div className="field" style={{ marginBottom: 10 }}>
+              <label>Alamat</label>
+              <input
+                type="text"
+                value={formLokasi.alamat}
+                onChange={(e) => setFormLokasi({ ...formLokasi, alamat: e.target.value })}
+              />
+            </div>
+            <div className="field">
+              <label>Link Google Maps</label>
+              <input
+                type="url"
+                inputMode="url"
+                value={formLokasi.maps}
+                onChange={(e) => setFormLokasi({ ...formLokasi, maps: e.target.value })}
+              />
+            </div>
+            <button className="btn-primary" onClick={simpanLokasi}>
+              Simpan Lokasi
             </button>
           </div>
 
@@ -1220,30 +1271,6 @@ export default function Home() {
                 <span className="carousel-tag">{p.tag}</span>
                 <h2 className="carousel-title">{p.judul}</h2>
                 <p className="carousel-desc">{p.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ===== Modal Lokasi SPBU ===== */}
-      {modal === 'spbu' && (
-        <div className="modal-overlay" onClick={() => setModal(null)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">
-              Lokasi SPBU Terdekat
-              <button className="sheet-close" aria-label="Tutup" onClick={() => setModal(null)}>
-                <IconClose size={17} color="#555" />
-              </button>
-            </div>
-            {SPBU_LIST.map((s) => (
-              <div key={s.nama} className="spbu-item">
-                <IconPin size={20} color="#00AA13" />
-                <div>
-                  <b>{s.nama}</b>
-                  <small>{s.alamat}</small>
-                </div>
-                <span className="spbu-dist">{s.jarak}</span>
               </div>
             ))}
           </div>
