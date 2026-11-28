@@ -611,7 +611,7 @@ export default function Home() {
                   aria-expanded={infoBuka}
                   onClick={() => setInfoBuka((v) => !v)}
                 >
-                  ⋮
+                  ☰
                 </button>
                 {infoBuka && (
                   <>
