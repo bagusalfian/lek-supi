@@ -8,6 +8,8 @@ const LS_SALDO = 'leksupi_saldo';
 const LS_HARGA = 'leksupi_harga';
 const LS_STOK = 'leksupi_stok';
 const LS_PESANAN = 'leksupi_pesanan';
+const LS_WA = 'leksupi_wa';
+const DEFAULT_WA = '6285603396730';
 
 const DEFAULT_SALDO = 150000;
 const DEFAULT_HARGA = { pertalite: 14000, pertamax: 18000 };
@@ -304,6 +306,8 @@ export default function Home() {
 
   // Akun: form harga & stok
   const [formHarga, setFormHarga] = useState(DEFAULT_HARGA);
+  const [waPenjual, setWaPenjual] = useState(DEFAULT_WA);
+  const [formWa, setFormWa] = useState(DEFAULT_WA);
   const [stokProduk, setStokProduk] = useState('pertalite');
   const [stokTambah, setStokTambah] = useState(100);
 
@@ -318,10 +322,15 @@ export default function Home() {
       const h = window.localStorage.getItem(LS_HARGA);
       const st = window.localStorage.getItem(LS_STOK);
       const p = window.localStorage.getItem(LS_PESANAN);
+      const w = window.localStorage.getItem(LS_WA);
       if (s !== null) setSaldo(Number(s));
       if (h) setHarga({ ...DEFAULT_HARGA, ...JSON.parse(h) });
       if (st) setStok({ ...DEFAULT_STOK, ...JSON.parse(st) });
       if (p) setPesanan(JSON.parse(p));
+      if (w) {
+        setWaPenjual(w);
+        setFormWa(w);
+      }
     } catch (e) {
       console.log('Gagal memuat data:', e);
     }
@@ -341,6 +350,9 @@ export default function Home() {
   useEffect(() => {
     if (loaded) window.localStorage.setItem(LS_PESANAN, JSON.stringify(pesanan));
   }, [pesanan, loaded]);
+  useEffect(() => {
+    if (loaded) window.localStorage.setItem(LS_WA, waPenjual);
+  }, [waPenjual, loaded]);
 
   /* ----- Carousel otomatis ----- */
   useEffect(() => {
@@ -392,6 +404,21 @@ export default function Home() {
     aturLiter(nominal / hargaAktif);
   }
 
+  /* ----- Pesan via WhatsApp ----- */
+  function linkWA(order) {
+    const baris = [
+      'Halo Lek Supi! Saya mau pesan BBM:',
+      '',
+      'Produk: ' + PRODUK[order.produk].nama,
+      'Jumlah: ' + order.liter + ' liter',
+      'Harga per liter: ' + formatIDR(order.hargaPerLiter),
+      'Total: ' + formatIDR(order.total),
+      'Pembayaran: ' + labelBayar(order.bayar),
+      'Kode Pesanan: ' + order.kode,
+    ];
+    return 'https://wa.me/' + waPenjual + '?text=' + encodeURIComponent(baris.join('\n'));
+  }
+
   function konfirmasiPesanan() {
     if (!produkAktif) return;
     if (bayar === 'saldo' && saldo < totalHarga) {
@@ -419,6 +446,7 @@ export default function Home() {
     if (bayar === 'saldo') setSaldo((prev) => prev - totalHarga);
     setPesanan((prev) => [order, ...prev]);
     setSukses(order);
+    window.open(linkWA(order), '_blank');
     showToast('Pesanan berhasil dibuat!');
   }
 
@@ -447,6 +475,18 @@ export default function Home() {
     showToast('Harga per liter berhasil disimpan.');
   }
 
+  function simpanWa() {
+    const angka = String(formWa).replace(/[^0-9]/g, '');
+    const norm = angka.startsWith('0') ? '62' + angka.slice(1) : angka;
+    if (!norm || norm.length < 10) {
+      showToast('Nomor WhatsApp tidak valid.');
+      return;
+    }
+    setWaPenjual(norm);
+    setFormWa(norm);
+    showToast('Nomor WhatsApp berhasil disimpan.');
+  }
+
   function tambahStok() {
     const jml = Number(stokTambah);
     if (!jml || jml < 1) {
@@ -458,18 +498,21 @@ export default function Home() {
   }
 
   function resetData() {
-    if (!window.confirm('Reset semua data? Saldo, harga, stok, dan riwayat akan kembali ke awal.')) {
+    if (!window.confirm('Reset semua data? Saldo, harga, stok, nomor WA, dan riwayat akan kembali ke awal.')) {
       return;
     }
     window.localStorage.removeItem(LS_SALDO);
     window.localStorage.removeItem(LS_HARGA);
     window.localStorage.removeItem(LS_STOK);
     window.localStorage.removeItem(LS_PESANAN);
+    window.localStorage.removeItem(LS_WA);
     setSaldo(DEFAULT_SALDO);
     setHarga(DEFAULT_HARGA);
     setStok(DEFAULT_STOK);
     setPesanan([]);
     setFormHarga(DEFAULT_HARGA);
+    setWaPenjual(DEFAULT_WA);
+    setFormWa(DEFAULT_WA);
     showToast('Semua data berhasil direset.');
   }
 
@@ -796,6 +839,23 @@ export default function Home() {
           </div>
 
           <div className="account-card">
+            <h3>Nomor WhatsApp Penjual</h3>
+            <p className="hint">Pesanan pelanggan akan diteruskan ke nomor ini via WhatsApp.</p>
+            <div className="field">
+              <label>Nomor WhatsApp (format 62)</label>
+              <input
+                type="tel"
+                inputMode="numeric"
+                value={formWa}
+                onChange={(e) => setFormWa(e.target.value)}
+              />
+            </div>
+            <button className="btn-primary" onClick={simpanWa}>
+              Simpan Nomor WA
+            </button>
+          </div>
+
+          <div className="account-card">
             <h3>Tambah Stok</h3>
             <p className="hint">Tambah stok BBM yang tersedia di toko.</p>
             <div className="field-row">
@@ -931,6 +991,12 @@ export default function Home() {
                   }}
                 >
                   Lihat Riwayat
+                </button>
+                <button
+                  className="btn-wa"
+                  onClick={() => window.open(linkWA(sukses), '_blank')}
+                >
+                  Kirim via WhatsApp
                 </button>
               </div>
             ) : (

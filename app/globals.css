@@ -1547,3 +1547,24 @@ input[type='range'].liter-slider {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Tombol WhatsApp */
+.btn-wa {
+  width: 100%;
+  margin-top: 10px;
+  padding: 14px;
+  border: none;
+  border-radius: 14px;
+  background: #25d366;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow: 0 6px 16px rgba(37, 211, 102, 0.32);
+  transition: transform 0.15s ease, filter 0.2s ease;
+  cursor: pointer;
+}
+
+.btn-wa:active {
+  transform: scale(0.97);
+  filter: brightness(0.92);
+}
