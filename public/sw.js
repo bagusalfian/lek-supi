@@ -1,5 +1,5 @@
 /* Lek Supi — Service Worker (app shell cache + network fallback) */
-const CACHE_NAME = 'leksupi-v1';
+const CACHE_NAME = 'leksupi-v2';
 const APP_SHELL = [
   '/',
   '/manifest.webmanifest',
